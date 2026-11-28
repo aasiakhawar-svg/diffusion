@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diffusion – Interactive Board</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#fff8e7;--card:#fff;--ink:#1d1b3a;--b:#2979ff;--r:#ff3d71;--g:#00c853;--y:#ffc400;--p:#7c4dff;--o:#ff6d00;--line:#e3dcc8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16143a;--card:#25225a;--ink:#fff8e7;--line:#4a4690}}
+*{box-sizing:border-box}html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.45 "Trebuchet MS",system-ui,sans-serif;min-height:100%}
+header{background:linear-gradient(135deg,var(--p),var(--b));color:#fff;padding:18px 16px;text-align:center}
+h1{margin:0;font-size:30px}header p{margin:4px 0 0;font-size:18px}
+.lo{margin:12px;padding:12px 14px;background:var(--card);border:3px solid var(--y);border-radius:18px;font-size:17px}
+.lo b{color:var(--o)}.lo ul{margin:6px 0 0;padding-left:20px}
+nav{display:flex;gap:6px;padding:0 12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-bottom:8px}
+nav button{flex:1;font:inherit;font-size:16px;font-weight:700;padding:10px 2px;border:0;border-radius:14px;background:var(--card);color:var(--ink);border-bottom:4px solid var(--line)}
+nav button.on{background:var(--r);color:#fff;border-color:#b0123f}
+main{padding:0 12px 12px;max-width:720px;margin:auto}
+section{display:none;background:var(--card);border-radius:22px;padding:16px;border:3px solid var(--line)}
+section.on{display:block}
+h2{margin:0 0 8px;font-size:26px}
+.btn{font:inherit;font-weight:700;font-size:20px;color:#fff;background:var(--b);border:0;border-radius:16px;padding:12px 20px;border-bottom:5px solid #174ea6;cursor:pointer}
+.btn.g{background:var(--g);border-color:#00913d}.btn.o{background:var(--o);border-color:#b04a00}.btn:disabled{opacity:.4}
+.row{display:flex;gap:10px;justify-content:space-between;margin-top:14px}
+.dots{display:flex;gap:8px;justify-content:center;margin-bottom:10px}.dots i{width:16px;height:16px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--r)}
+.tag{display:inline-block;padding:2px 10px;border-radius:12px;color:#fff;font-weight:700;margin:2px}
+.s{background:var(--b)}.l{background:var(--g)}.gs{background:var(--r)}
+svg{max-width:100%;height:auto}
+canvas{width:100%;border-radius:16px;background:#101040;display:block;touch-action:none}
+input[type=range]{width:100%;height:36px;accent-color:var(--r)}
+.big{font-size:24px;font-weight:700;text-align:center;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{font:inherit;font-size:18px;font-weight:700;padding:10px 12px;border-radius:14px;border:3px solid var(--p);background:var(--card);color:var(--ink)}
+.chip.sel{background:var(--y);color:#1d1b3a}.chip.done{opacity:.35;pointer-events:none}
+.buckets{display:grid;gap:8px}
+.bk{font:inherit;text-align:left;min-height:64px;padding:8px 12px;border-radius:16px;border:3px dashed;background:var(--card);color:var(--ink)}
+.bk strong{font-size:22px}.bk div{min-height:10px;font-size:16px}
+.fb{font-weight:700;margin-top:10px;min-height:28px}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:19px;padding:12px;margin:8px 0;border-radius:14px;border:3px solid var(--line);background:var(--card);color:var(--ink)}
+.opt.ok{background:var(--g);color:#fff;border-color:#00913d}.opt.no{background:var(--r);color:#fff;border-color:#b0123f}
+.score{font-size:64px;text-align:center;font-weight:800;color:var(--p)}
+footer{text-align:center;padding:16px;font-size:17px;font-weight:700}
+</style></head><body>
+
+<header><h1>🌸💨 Diffusion</h1><p>How particles spread out</p></header>
+<div class="lo"><b>Learning objectives</b><ul>
+<li>Describe and explain diffusion using kinetic particle theory</li>
+<li>⭐ Describe and explain how relative molecular mass (Mr) affects the rate of diffusion of gases</li></ul></div>
+<nav id="nav"></nav>
+<main>
+<section id="t0"><div class="dots" id="dots"></div><div id="step"></div>
+<div class="row"><button class="btn o" id="prev">◀ Back</button><button class="btn g" id="next">Next ▶</button></div></section>
+
+<section id="t1"><h2>👀 Watch diffusion</h2>
+<p>All particles start on the <b>left</b>. Pick a gas, then press Start.</p>
+<canvas id="cv" width="360" height="240"></canvas>
+<div class="row"><button class="btn" id="light">🎈 Light (small Mr)</button><button class="btn o" id="heavy">🪨 Heavy (large Mr)</button></div>
+<div class="row"><button class="btn g" id="go" style="width:100%">▶ Start / Restart</button></div>
+<div class="big" id="lab"></div><div id="why" style="text-align:center;font-size:18px">Particles on the right: <b id="pc">0</b>%</div></section>
+
+<section id="t2"><h2>🧩 Match it!</h2>
+<p>Tap a situation, then tap where it belongs.</p>
+<div class="chips" id="chips"></div><div class="buckets" id="bks"></div><div class="fb" id="mfb"></div></section>
+
+<section id="t3"><h2>🏆 Quiz</h2><div id="q"></div></section>
+</main>
+<footer>© Aasia Khawar</footer>
+<script>
+const $=id=>document.getElementById(id);
+const tabs=["📖 Learn","🎬 Watch","🧩 Match","🏆 Quiz"];
+tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>show(i);$('nav').appendChild(b)});
+function show(i){document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i===j));[...$('nav').children].forEach((b,j)=>b.classList.toggle('on',i===j));if(i===1&&!running){running=true;draw()}}
+const steps=[
+ ["1️⃣ What is diffusion? 🌸",`<p>Smell a perfume from across the room? That is <b>diffusion</b>.</p><div class="big">High concentration ➜ Low concentration</div><p><b>Diffusion</b> is the <b>net movement</b> of particles from a region of <b>higher concentration</b> to a region of <b>lower concentration</b>, until they are evenly spread.</p>`],
+ ["2️⃣ Why does it happen?",`<p>Kinetic particle theory: particles in gases and liquids are in <b>constant, random motion</b>.</p><ul><li>They collide and bounce off each other.</li><li>By chance, more particles move away from the crowded area than into it.</li><li>No stirring or energy input needed!</li></ul>`],
+ ["3️⃣ Where does it happen?",`<ul><li>☁️ <b>Gases</b>: fast (particles far apart and zooming)</li><li>💧 <b>Liquids</b>: slower (e.g. purple potassium manganate(VII) spreading in water)</li><li>🧊 <b>Solids</b>: particles only vibrate, so practically no diffusion</li></ul><p>🌡️ <b>Hotter</b> = particles move faster = faster diffusion.</p>`],
+ ["4️⃣ ⭐ Mr and speed",`<p>At the same temperature, particles have the same average kinetic energy.</p><div class="big">Lighter particles move faster 🎈💨</div><p>So gases with a <b>smaller relative molecular mass (Mr)</b> diffuse <b>faster</b>. Heavier gases diffuse <b>slower</b>.</p><p>Hydrogen (Mr 2) diffuses much faster than oxygen (Mr 32).</p>`],
+ ["5️⃣ ⭐ Ammonia + HCl test",`<p>Cotton wool with <b>ammonia</b> (NH₃, Mr 17) is put at one end of a glass tube, and <b>hydrochloric acid</b> (HCl, Mr 36.5) at the other.</p><p>A <b>white ring</b> of ammonium chloride forms where the gases meet.</p><div class="big">The ring forms nearer the HCl end ⚪</div><p>NH₃ is lighter, so it diffuses faster and travels further. Now watch it, then try the match and quiz!</p>`]];
+let si=0;
+function renderStep(){ $('dots').innerHTML=steps.map((_,i)=>`<i class="${i<=si?'on':''}"></i>`).join('');
+ $('step').innerHTML=`<h2>${steps[si][0]}</h2>`+steps[si][1];
+ $('prev').disabled=si===0;$('next').textContent=si===4?'Watch ▶':'Next ▶'}
+$('prev').onclick=()=>{si--;renderStep()};
+$('next').onclick=()=>{if(si===4)show(1);else{si++;renderStep()}};
+renderStep();
+// animation
+const cv=$('cv'),cx=cv.getContext('2d'),W=360,H=240,N=40;let P=[],sp=3,running=false,heavy=false;
+function reset(){P=[];for(let i=0;i<N;i++){const a=Math.random()*6.28;P.push({x:10+Math.random()*150,y:10+Math.random()*(H-20),vx:Math.cos(a),vy:Math.sin(a)})}}
+function setType(h){heavy=h;sp=h?1.2:3.2;$('lab').textContent=h?'🪨 Heavy particles: slow diffusion':'🎈 Light particles: fast diffusion'}
+$('light').onclick=()=>{setType(false);reset()};$('heavy').onclick=()=>{setType(true);reset()};$('go').onclick=reset;
+reset();setType(false);
+function draw(){
+ cx.clearRect(0,0,W,H);cx.strokeStyle='#ffffff55';cx.setLineDash([6,6]);cx.beginPath();cx.moveTo(W/2,0);cx.lineTo(W/2,H);cx.stroke();cx.setLineDash([]);
+ let r=0;
+ P.forEach(p=>{p.vx+=(Math.random()-.5)*.8;p.vy+=(Math.random()-.5)*.8;const m=Math.hypot(p.vx,p.vy)||1;p.vx=p.vx/m*sp;p.vy=p.vy/m*sp;p.x+=p.vx;p.y+=p.vy;
+  if(p.x<8||p.x>W-8){p.vx*=-1;p.x=Math.max(8,Math.min(W-8,p.x))}if(p.y<8||p.y>H-8){p.vy*=-1;p.y=Math.max(8,Math.min(H-8,p.y))}
+  if(p.x>W/2)r++;
+  cx.beginPath();cx.arc(p.x,p.y,heavy?11:7,0,7);cx.fillStyle=heavy?'#ff80ab':'#69f0ae';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke()});
+ $('pc').textContent=Math.round(r/N*100);
+ requestAnimationFrame(draw)}
+// match
+const items=[["H₂ compared with O₂",0],["Helium compared with air",0],["HCl compared with NH₃",1],["CO₂ compared with CH₄",1],["Wind blowing perfume across a room",2],["Stirring sugar into tea",2]];
+const names=[["⚡ Diffuses FASTER","#00c853"],["🐢 Diffuses SLOWER","#2979ff"],["🚫 Not diffusion","#ff3d71"]];
+let sel=null,done=0,mistakes=0;
+function buildMatch(){sel=null;done=0;mistakes=0;$('mfb').textContent='';
+ $('chips').innerHTML='';items.forEach((it,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=it[0];b.onclick=()=>{document.querySelectorAll('.chip').forEach(c=>c.classList.remove('sel'));sel=i;b.classList.add('sel')};b.id='c'+i;$('chips').appendChild(b)});
+ $('bks').innerHTML='';names.forEach((n,k)=>{const b=document.createElement('button');b.className='bk';b.style.borderColor=n[1];b.innerHTML=`<strong>${n[0]}</strong><div id="b${k}"></div>`;
+  b.onclick=()=>{if(sel===null){$('mfb').textContent='👆 Tap a situation first!';return}
+   if(items[sel][1]===k){$('b'+k).innerHTML+=`✅ ${items[sel][0]}<br>`;$('c'+sel).classList.add('done');$('c'+sel).classList.remove('sel');sel=null;done++;$('mfb').textContent='Correct! 🎉';
+    if(done===6){$('mfb').innerHTML=`🌟 All matched with ${mistakes} mistake${mistakes==1?'':'s'}! <button class="btn" onclick="buildMatch()">Again</button>`}}
+   else{mistakes++;$('mfb').textContent=k===2||items[sel][1]===2?'Hint: diffusion needs random particle motion, not bulk flow or stirring. 🤔':'Hint: smaller Mr = faster. 🤔'}};
+  $('bks').appendChild(b)})}
+buildMatch();
+// quiz
+const Q=[
+["What is diffusion?",["Particles moving from low to high concentration","The net movement of particles from high to low concentration","Particles being pushed by a fan"],1,"Diffusion is net movement down a concentration gradient, until particles are evenly spread."],
+["Why does diffusion happen in gases?",["Particles are in constant random motion","Particles are attracted to each other","Particles are stationary"],0,"Constant random motion and collisions spread the particles out."],
+["Which state shows diffusion most quickly?",["Solid","Liquid","Gas"],2,"Gas particles are far apart and move fastest."],
+["⭐ Which gas diffuses fastest? H₂ (Mr 2), O₂ (Mr 32), CO₂ (Mr 44)",["H₂","O₂","CO₂"],0,"The smallest Mr means the lightest, fastest particles."],
+["⭐ NH₃ (Mr 17) and HCl (Mr 36.5) start at opposite ends of a tube. The white ring forms…",["in the middle","nearer the NH₃ end","nearer the HCl end"],2,"NH₃ is lighter and travels further, so the ring forms closer to the HCl end."]];
+let qi=0,sc=0;
+function quiz(){const el=$('q');
+ if(qi>=Q.length){const m=sc===5?'🏅 Superstar!':sc>=3?'👍 Great work!':'💪 Keep practising!';
+  el.innerHTML=`<div class="score">${sc}/5</div><div class="big">${m}</div><div class="row"><button class="btn" onclick="qi=0;sc=0;quiz()">Retry</button><button class="btn o" onclick="show(0)">Review</button></div>`;return}
+ const q=Q[qi];el.innerHTML=`<div class="dots">${Q.map((_,i)=>`<i class="${i<=qi?'on':''}"></i>`).join('')}</div><p><b>Q${qi+1}.</b> ${q[0]}</p>`+q[1].map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')+'<div class="fb" id="qf"></div>';
+ el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
+  el.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+  el.querySelectorAll('.opt')[q[2]].classList.add('ok');
+  if(i===q[2]){sc++;$('qf').textContent='✅ Correct! '+q[3]}else{b.classList.add('no');$('qf').textContent='❌ Not quite. '+q[3]}
+  $('qf').insertAdjacentHTML('afterend',`<button class="btn g" style="margin-top:10px" onclick="qi++;quiz()">${qi===4?'See score':'Next ▶'}</button>`)})}
+quiz();show(0);
+</script></body></html>
